@@ -2,7 +2,7 @@
 
 Pipeline per experiment (fit separately inside every CV fold):
 
-    OutlierClipper (A)  ->  [SMOTENC]  ->  [one-hot + scaling, LR only]  ->  classifier
+    OutlierClipper (A) -> median imputer -> [SMOTENC] -> [one-hot + scaling, LR only] -> classifier
 
 So SMOTENC and every step that learns from data only ever see the training part
 of a fold - the validation part and the test set are never resampled.
@@ -16,6 +16,7 @@ from imblearn.pipeline import Pipeline
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (average_precision_score, f1_score, precision_recall_curve,
                              precision_score, recall_score, roc_auc_score)
@@ -152,8 +153,15 @@ def make_classifier(model: str, imbalance: str, y_train: pd.Series):
     raise ValueError(f"unknown model: {model}")
 
 
+def make_imputer():
+    """Median imputation, fit per fold. A's payment_ratio_i is NaN when the bill is <= 0;
+    the payment_ratio_undefined_i flags keep that information. SMOTENC and LR need no NaNs."""
+    return SimpleImputer(strategy="median", keep_empty_features=True).set_output(
+        transform="pandas")
+
+
 def build_pipeline(model: str, imbalance: str, ds: Dataset) -> Pipeline:
-    steps = [("clip", SafeClipper())]
+    steps = [("clip", SafeClipper()), ("impute", make_imputer())]
 
     if imbalance == "smotenc":
         if ds.cat_cols:
