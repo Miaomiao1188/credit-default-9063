@@ -8,32 +8,49 @@ and check fairness across sex, education and age groups.
 
 ## Setup
 
+Python 3.12. The exact library versions used for the reported results are pinned:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-Data: download from <https://doi.org/10.24432/C55S3H> and put
-`default of credit card clients.xls` in `data/raw/` (the file is committed, so a
-fresh clone already has it).
+Data: the UCI file `default of credit card clients.xls` is committed in `data/raw/`,
+so a fresh clone already has it (source: <https://doi.org/10.24432/C55S3H>).
+
+To reproduce all results from a fresh clone, run from the repository root:
+
+```bash
+python -m src.train
+python -m src.evaluate
+python -m src.learning_curve
+```
+
+(On Windows, `py -m ...` if `python` is not on the PATH.) The split file is already
+committed; `python -m src.make_split` is only needed to recreate it.
 
 ## Project layout
 
 ```
-data/raw/            original UCI file
-data/splits/         split.csv - shared train/test split and CV folds (committed)
-src/config.py        shared settings (seed, split sizes, metric, age groups, ...)
-src/data.py          load data, apply the saved split, CV folds, age groups
-src/make_split.py    creates split.csv (already run - do not re-run without --force)
-src/preprocess.py    cleaning + feature engineering                  (A)
-src/fairness.py      fairness analysis                               (A)
-src/modeling.py      pipelines, search spaces, metrics               (B)
-src/train.py         tuning, thresholds, final fit for 6 experiments (B)
-src/evaluate.py      test-set evaluation, figures, hand-off file     (B)
-src/learning_curve.py  performance vs. training-set size             (B)
-src/plotting.py      shared figure style                             (B)
-notebooks/           personal scratch notebooks (one per person)
-results/             figures/, tables/, predictions/
+data/raw/                 original UCI file
+data/splits/              split.csv - shared train/test split and CV folds (committed)
+credit_preprocessing.py   cleaning, feature engineering, outlier clipping,
+                          data audit and fairness analysis                (A)
+src/config.py             shared settings (seed, split sizes, metric, age groups, ...)
+src/data.py               load data, apply the saved split, CV folds, age groups
+src/make_split.py         creates split.csv (already run - do not re-run without --force)
+src/preprocess.py         interface: imports build_features, OutlierClipper,
+                          CATEGORICAL_COLS from credit_preprocessing.py     (A)
+src/modeling.py           pipelines, search spaces, metrics               (B)
+src/train.py              tuning, thresholds, final fit for 6 experiments (B)
+src/evaluate.py           test-set evaluation, figures, hand-off file     (B)
+src/learning_curve.py     performance vs. training-set size               (B)
+src/plotting.py           shared figure style                             (B)
+notebooks/                personal scratch notebooks (one per person)
+results/                  figures/, tables/, predictions/
 ```
+
+Not committed (re-created by the commands above): `results/models/` (fitted pipelines),
+`results/oof/` (out-of-fold probabilities), `results/quick_test/`.
 
 ## Running the models (B)
 
@@ -87,15 +104,23 @@ All of these live in `src/config.py`.
 
 ## Interface between preprocessing (A) and training (B)
 
-`src/preprocess.py` provides:
+`src/preprocess.py` provides (implemented in `credit_preprocessing.py`):
 
-1. `build_features(df)` — steps that learn nothing from the data (category clean-up,
-   engineered features). Keeps all rows, the `ID` column and the target.
-2. `OutlierClipper` — sklearn transformer for steps that learn from data; it is fit
-   inside each CV fold.
+1. `build_features(df)` — row-wise steps that learn nothing from the data
+   (engineered features: utilization, payment ratio, months late, bill trend).
+   Keeps all rows, the `ID` column and the target.
+2. `OutlierClipper` — 1%/99% quantile clipping of continuous features; fit inside
+   each CV fold.
 3. `CATEGORICAL_COLS` — integer-coded categorical columns (no one-hot) for SMOTENC.
 
-Scaling and one-hot encoding are added in B's pipeline after SMOTENC.
+Training pipeline per experiment (every step is fit on the training part of each fold only):
+
+```
+OutlierClipper -> median imputation -> [SMOTENC] -> [one-hot + scaling, LR only] -> classifier
+```
+
+Median imputation fills `payment_ratio_i`, which is undefined (NaN) when the bill is
+<= 0; the `payment_ratio_undefined_i` flags keep that information.
 
 B hands A `results/predictions/test_predictions.csv` with columns
 `ID, model, threshold, y_true, y_prob, y_pred, SEX, EDUCATION, AGE`.
