@@ -107,3 +107,32 @@ B hands A `results/predictions/test_predictions.csv` with columns
   or `split.csv`.
 - Use your own notebook (e.g. `notebooks/a_preprocessing.ipynb`,
   `notebooks/b_models.ipynb`).
+
+## A: fairness analysis after B's results are available
+
+Run from the repository root after pulling `results/predictions/test_predictions.csv`:
+
+```bash
+python -m src.fairness
+```
+
+This command only analyses saved predictions. It does not fit models, change features,
+choose thresholds or generate a new split. It checks the prediction IDs, true labels
+and original demographics against the raw data and shared split before writing:
+
+- `results/fairness/group_metrics.csv`: group sizes, positive/negative counts, confusion
+  counts, TPR/FPR and their 95% Wilson intervals.
+- `results/fairness/group_gaps.csv`: maximum minus minimum TPR/FPR by attribute.
+- `results/fairness/fairness_*.png`: rate plots labelled with group sizes.
+
+Age groups reuse `src.data.age_group`: <30, 30-39, 40-49 and 50+.
+Education codes 0/4/5/6 are pooled as `other/unknown` **for fairness reporting only**;
+the original training features and preprocessing remain unchanged. Record this pooling
+decision in the report, because it was chosen after inspecting held-out group sizes.
+The combined group can still have few defaults: inspect the positive/negative counts
+and the `small_denominator` flag, not just total group size. A zero denominator produces
+an undefined rate, not a rate of zero.
+
+Equal opportunity concerns TPR differences; FPR differences are reported separately.
+Observed differences and the intervals do not establish causal discrimination or
+guarantee fairness. Wilson intervals do not capture uncertainty from model training.

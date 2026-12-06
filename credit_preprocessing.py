@@ -129,6 +129,8 @@ def wilson(k, n):
 
 def _fairness_one(predictions):
     """Reusable by B; labels/predictions must be aligned by ID, never row position."""
+    from src.data import age_group
+
     required = {'ID', 'y_true', 'y_prob', 'y_pred', 'SEX', 'EDUCATION', 'AGE'}
     if not required.issubset(predictions):
         raise ValueError(f'Required columns: {sorted(required)}')
@@ -137,11 +139,12 @@ def _fairness_one(predictions):
         raise ValueError('Duplicate IDs or missing prediction/demographic values.')
     if not d.y_true.isin([0, 1]).all() or not d.y_pred.isin([0, 1]).all():
         raise ValueError('Labels/predictions must be binary.')
-    d['age_group'] = pd.cut(d.AGE, [-np.inf, 30, 50, np.inf], right=False,
-        labels=['under_30', '30_to_49', '50_plus'])
+    d['age_group'] = age_group(d.AGE)
     d['sex_group'] = d.SEX.map({1: 'male', 2: 'female'}).fillna('unknown')
+    # Reporting groups only: retain the original EDUCATION feature for training.
+    # Codes 0/4/5/6 are pooled because the separate held-out groups are small.
     d['education_group'] = d.EDUCATION.map({1:'graduate_school', 2:'university',
-        3:'high_school', 4:'other'}).fillna('unknown')
+        3:'high_school'}).fillna('other/unknown')
     rows = []
     for attr in ['sex_group', 'age_group', 'education_group']:
         for group, g in d.groupby(attr, observed=True):
@@ -191,7 +194,7 @@ def fairness_table(predictions):
     return pd.concat(rows,ignore_index=True)
 
 
-def evaluate_predictions(predictions, raw, split_path='data/splits/split.csv', output='outputs/fairness'):
+def evaluate_predictions(predictions, raw, split_path='data/splits/split.csv', output='results/fairness'):
     """Check held-out IDs and original demographics before group comparisons."""
     test = attach_split(raw,split_path).query("set == 'test'")
     for _, g in predictions.groupby(['model','threshold'],sort=False):
@@ -214,7 +217,8 @@ def evaluate_predictions(predictions, raw, split_path='data/splits/split.csv', o
                 v=h[metric].to_numpy(); ok=np.isfinite(v)
                 err=np.vstack([v-h[f'{metric}_low'],h[f'{metric}_high']-v])
                 ax.bar(x[ok]+offset,v[ok],.3,yerr=np.maximum(err[:,ok],0),capsize=2,label=metric)
-            ax.set(xticks=x,xticklabels=h.group,title=attr,ylim=(0,1)); ax.tick_params(axis='x',labelrotation=35); ax.legend()
+            labels = [f'{group}\n(n={n})' for group, n in zip(h.group, h.n)]
+            ax.set(xticks=x,xticklabels=labels,title=attr,ylim=(0,1)); ax.tick_params(axis='x',labelrotation=35); ax.legend()
         fig.suptitle(f'{model} | threshold={threshold} | 95% Wilson intervals')
         fig.tight_layout(); fig.savefig(out/f'fairness_{i:02d}.png',dpi=160); plt.close(fig)
     return fair, gaps

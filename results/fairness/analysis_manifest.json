@@ -1,0 +1,10 @@
+{
+  "source_commit": "12707b1",
+  "selected_experiment": "xgboost__class_weight",
+  "selection_metric": "training CV average precision",
+  "cv_pr_auc_mean": 0.5657731096987089,
+  "threshold": 0.5411363840103149,
+  "test_rows": 6000,
+  "prediction_sha256": "de33a2e73d852e63a437e70ab10bc89f3210edb0b8679f3d28c60bc1bd1fe12f",
+  "training_rerun": false
+}
