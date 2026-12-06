@@ -23,6 +23,7 @@ To reproduce all results from a fresh clone, run from the repository root:
 python -m src.train
 python -m src.evaluate
 python -m src.learning_curve
+python -m src.fairness
 ```
 
 (On Windows, `py -m ...` if `python` is not on the PATH.) The split file is already
@@ -40,13 +41,14 @@ src/data.py               load data, apply the saved split, CV folds, age groups
 src/make_split.py         creates split.csv (already run - do not re-run without --force)
 src/preprocess.py         interface: imports build_features, OutlierClipper,
                           CATEGORICAL_COLS from credit_preprocessing.py     (A)
+src/fairness.py           fairness analysis of the saved test predictions (A)
 src/modeling.py           pipelines, search spaces, metrics               (B)
 src/train.py              tuning, thresholds, final fit for 6 experiments (B)
 src/evaluate.py           test-set evaluation, figures, hand-off file     (B)
 src/learning_curve.py     performance vs. training-set size               (B)
 src/plotting.py           shared figure style                             (B)
 notebooks/                personal scratch notebooks (one per person)
-results/                  figures/, tables/, predictions/
+results/                  figures/, tables/, predictions/, fairness/
 ```
 
 Not committed (re-created by the commands above): `results/models/` (fitted pipelines),
