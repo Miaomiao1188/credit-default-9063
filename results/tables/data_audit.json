@@ -1,0 +1,10 @@
+{
+  "rows": 24000,
+  "features": 23,
+  "positive_count": 5309,
+  "default_rate": 0.22120833333333334,
+  "missing_cells": 0,
+  "duplicate_feature_rows": 39,
+  "negative_bill_cells": 3115,
+  "nonpositive_limit_rows": 0
+}
