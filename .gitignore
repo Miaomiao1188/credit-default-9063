@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Saved models (large, can be re-trained)
+*.pkl
+*.joblib
+*.ubj
+
+# Editors / OS / OneDrive / Office temp files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+# Downloaded archives (the extracted .xls is committed instead)
+*.zip
