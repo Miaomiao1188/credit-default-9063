@@ -23,3 +23,6 @@ desktop.ini
 
 # Downloaded archives (the extracted .xls is committed instead)
 *.zip
+results/quick_test/
+results/oof/
+results/last_error.txt

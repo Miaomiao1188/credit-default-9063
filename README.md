@@ -26,11 +26,42 @@ src/data.py          load data, apply the saved split, CV folds, age groups
 src/make_split.py    creates split.csv (already run - do not re-run without --force)
 src/preprocess.py    cleaning + feature engineering                  (A)
 src/fairness.py      fairness analysis                               (A)
-src/train.py         pipelines, tuning, thresholds for 6 experiments (B)
-src/evaluate.py      test-set evaluation, figures, tables            (B)
+src/modeling.py      pipelines, search spaces, metrics               (B)
+src/train.py         tuning, thresholds, final fit for 6 experiments (B)
+src/evaluate.py      test-set evaluation, figures, hand-off file     (B)
+src/learning_curve.py  performance vs. training-set size             (B)
+src/plotting.py      shared figure style                             (B)
 notebooks/           personal scratch notebooks (one per person)
 results/             figures/, tables/, predictions/
 ```
+
+## Running the models (B)
+
+```bash
+python -m src.train --quick       # smoke test (~1-2 min), writes to results/quick_test/
+python -m src.evaluate --quick
+
+python -m src.train               # full run: 6 experiments x 20 candidates x 5 folds
+python -m src.evaluate            # test metrics, figures, results/predictions/test_predictions.csv
+python -m src.learning_curve      # learning curve of the selected model
+```
+
+`python -m src.train --only xgboost` re-runs selected models and keeps the others' results.
+
+Main outputs:
+
+| File | Content |
+|---|---|
+| `results/tables/cv_summary.csv` | CV PR-AUC, OOF metrics, threshold, best parameters per experiment |
+| `results/tables/param_search.csv` | search range and selected value of every hyperparameter |
+| `results/tables/test_metrics.csv` | test ROC-AUC, PR-AUC, precision, recall, F1 (and F1 at 0.5) |
+| `results/tables/learning_curve.csv` | PR-AUC vs. number of training samples |
+| `results/tables/environment.txt` | Python and library versions |
+| `results/predictions/test_predictions.csv` | hand-off to A (selected model) |
+| `results/figures/*.png` | ROC/PR curves, tuning, threshold, feature importance, learning curve |
+
+The selected model is the experiment with the highest mean CV PR-AUC; the test set is
+only used in `evaluate.py`, after all choices are fixed.
 
 Run scripts from the repository root as modules, e.g. `python -m src.make_split`.
 
